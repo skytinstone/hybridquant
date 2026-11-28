@@ -1,0 +1,91 @@
+\section{Analysis}
+\label{sec:analysis}
+
+\subsection{Additivity and the noise-matched control}
+\label{sec:additivity}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/superadd_bars_0.8b.pdf}
+\includegraphics[width=0.49\textwidth]{figures/superadd_noise_0.8b.pdf}
+\caption{Additivity on Qwen3.5-0.8B (3 seeds $\times$ 20 documents). Left: 4-bit state-only, KV-only and
+joint cells, then the noise-matched controls (Sgn, KVgn); dotted line: additive prediction; paired
+bootstrap 95\% CIs. Right: per-document NLL under quantization against matched Gaussian noise, for the
+KV cache and the state; diagonal = equality.}
+\label{fig:additivity}
+\end{figure*}
+
+\begin{figure*}[t]
+\includegraphics[width=0.245\textwidth]{figures/layer_bars_0.8b.pdf}\hfill
+\includegraphics[width=0.245\textwidth]{figures/layer_halflife_0.8b.pdf}\hfill
+\includegraphics[width=0.245\textwidth]{figures/layer_bars_4b.pdf}\hfill
+\includegraphics[width=0.245\textwidth]{figures/layer_halflife_4b.pdf}
+\caption{Per-layer sensitivity on Qwen3.5-0.8B (left pair) and 4B (right pair), one GDN layer's state at
+4 bits (RTN), 1 seed $\times$ 8 documents, no error bars. Second panel of each pair: against the error
+half-life $\nhalf$; Spearman $-0.08$ ($p=0.78$) and $+0.13$ ($p=0.54$).}
+\label{fig:layers}
+\end{figure*}
+
+Figure~\ref{fig:additivity} (left, first three bars) tests whether the two errors add. At the $(\mathrm{KV4},\mathrm{S4})$
+corner on 0.8B the joint loss exceeds the sum of the single-memory losses by $+0.029$ nats
+$[0.009, 0.049]$; the excess is $+0.047$ $[0.021, 0.073]$ on 2B, $+0.040$ $[0.019, 0.060]$ on 0.8B with
+C4, and $-0.002$ $[-0.009, 0.005]$ on 9B; on 4B the index at $(\mathrm{KV4},\mathrm{S6})$ is $+0.003$ (no paired interval was
+computed for this cell). The interaction is therefore real but small, about 3\% of the joint loss at
+small scale, and it vanishes at 9B. Relative to the one-nat state penalty it is negligible for
+allocation: the loss surface over $(\bkv,\bs)$ is, to within a few hundredths of a nat, the sum of two
+one-dimensional curves, and the two memories can be allocated almost independently.
+
+The noise-matched control (left, last two bars; right, per document) separates the structure of the
+error from its energy. Replacing the 4-bit KV quantization by Gaussian noise of equal RMS, with the state
+held at 4 bits, costs $+1.061$ nats against $+1.105$ for quantization: for the KV cache only the error
+energy matters, as expected for errors that are committed once and read through a softmax. Replacing the
+4-bit state quantization by equal-RMS noise, with the KV cache held at 4 bits, costs $+10.03$ nats
+against the same $+1.105$: nine times more. The difference is the idempotence of rounding. Once a state
+has been rounded to the 4-bit grid, re-applying~\eqref{eq:gdn} with a small update and rounding again
+often returns the same stored value, so no new error is injected at that step; independent noise, by
+contrast, is injected at every token and accumulates through~\eqref{eq:accum} exactly as
+Proposition~\ref{prop:steady} assumes. The bound of~\eqref{eq:bound} is therefore an accurate description
+of the noise control and a loose one of actual quantization, which explains both why the state tolerates
+rounding far better than its worst case and why the per-layer prediction of the bound fails (next
+section). It also explains the failure mode that error feedback repairs: the same idempotence that
+suppresses error injection also freezes a slowly moving state.
+
+\subsection{Layer sensitivity}
+\label{sec:layer-sensitivity}
+
+Proposition~\ref{prop:steady} predicts that layers with longer error half-lives should be more sensitive
+to state quantization. Figure~\ref{fig:layers} tests this on 0.8B and 4B by storing the state of one GDN
+layer at a time at 4 bits (1 seed $\times$ 8 documents, so individual bars carry no interval and only the
+ordering and the size of the layer-0 effect should be read). Two things stand out. First, sensitivity is
+extremely concentrated: layer 0 costs $+0.2175$ nats on its own, 38\% of the summed single-layer effects
+($+0.575$), while every other layer is below $+0.06$ and the least sensitive (layer 9) is $-0.0085$,
+i.e.\ zero within noise. Second, the sum of the single-layer effects ($+0.575$) is about half of the
+all-layer effect ($+1.049$), so the layers interact super-additively with each other even though the two
+memories interact only weakly. Against the prediction, the correlation between $\nhalf$ and sensitivity
+is absent: Spearman $-0.08$ (permutation $p=0.78$), Pearson $-0.22$ ($p=0.36$). The measured half-lives
+span roughly 1 to 14 tokens, and layer 0, the most sensitive layer, has one of the shortest. The decay
+half-life does not order the layers. The finding replicates and is stronger on 4B (1 seed $\times$ 8
+documents): layer 0 costs $+0.394$ nats alone, 80\% of the summed single-layer effects ($+0.495$), the
+next largest is layer 18 at $+0.031$, layer 0 again has one of the shortest half-lives (1.36 tokens), and
+the correlation with $\nhalf$ is again absent (Spearman $+0.13$, permutation $p=0.54$). The dominance of
+the first GDN layer, whose state is written from raw token embeddings and read by every layer above it,
+points instead to position in the network as the relevant variable, and to layer 0 as the obvious
+candidate for a higher bit-width in a mixed-precision scheme; we leave that scheme to future work.
+
+\subsection{State format ablation}
+\label{sec:ablation}
+
+Appendix Figure~\ref{fig:ablation} and the ablation table in Appendix~\ref{app:results} vary the state
+quantizer on 0.8B with the KV cache fixed at 4 bits (RTN, 3 seeds $\times$ 20 documents). Group size is
+the strongest lever: shrinking the group along $d_v$ from 128 to 64 to 32 lowers the 4-bit state cost
+from $+1.105$ to $+0.519$ to $+0.304$ nats, and the 6-bit cost from $+0.165$ to $+0.096$ to $+0.062$. A
+group of 32 is a $3.6\times$ reduction at 4 bits, larger than error feedback buys, at a price of roughly
+one extra bit per element in scale and zero-point overhead. Symmetric scales are three times worse than
+asymmetric ones at 4 bits ($+3.341$), as expected for a state whose rows are not centred. Stochastic
+rounding is the worst option of all, five times the deterministic cost ($+5.248$ at 4 bits, $+0.851$ at
+6 bits). This is the mechanism of Section~\ref{sec:additivity} observed a second way: stochastic rounding
+injects a fresh random error at every token, which is exactly what the noise-matched control does and
+exactly what round-to-nearest, being idempotent, avoids. Deterministic rounding with error feedback is
+the right combination for a recurrent state; stochastic rounding, which is often recommended for weights
+and gradients, should not be used for it. A smaller group and error feedback are complementary, since
+one changes the stored format and the other the write rule; their combination was not run.
