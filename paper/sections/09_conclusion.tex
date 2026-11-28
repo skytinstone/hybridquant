@@ -1,0 +1,36 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+In Gated DeltaNet hybrids the recurrent state is the fragile memory and the KV cache the robust one:
+4-bit KV costs almost nothing at every scale from 0.8B to 9B, 4-bit state costs about a nat, and the two
+errors add almost exactly, so the budget can be split per memory rather than searched jointly. The state
+is the fragile memory for reasoning as well, and error feedback is what makes a low-bit state usable
+there: without it even an 8-bit state lowers GSM8K accuracy from 0.600 to 0.345. The resulting recipe
+keeps error feedback on and uses 4-bit KV with a 6-bit state, which on Qwen3.5-4B reaches 32\% of the
+bf16 cache for 0.04 nats and keeps GSM8K at 0.555, not distinguishable from bf16; 4-bit KV with an 8-bit
+state is lossless at 40\% on Qwen3.5-4B. In a Mamba-2 hybrid the same 4-bit state costs nothing, which
+points to the delta rule as the source of the fragility. Two findings remain open: a single early GDN
+layer carries most of the state sensitivity at both 0.8B and 4B, uncorrelated with its decay half-life,
+and the 2B model is 1.7 times as sensitive as 0.8B and 2.2 times as sensitive as 4B at 4-bit RTN despite
+sharing its cache geometry with 0.8B, an effect that is unexplained but confined to 4-bit RTN.
+
+\section*{Acknowledgments}
+
+This work was carried out by a single author without institutional funding; compute was self-funded on
+Google Colab. The author used Claude (Anthropic) as an assistant for code development and manuscript
+editing; all experiments, analyses and claims were designed, run and verified by the author.
+
+\section*{Impact Statement}
+
+This work aims to reduce the memory cost of serving language models, which lowers the hardware needed
+for a given workload. It does not introduce new capabilities and we foresee no specific negative impact
+beyond those of more efficient LLM inference in general.
+
+\section*{Reproducibility and Data Availability}
+
+All configurations, raw results and the scripts that regenerate every table and figure from them are
+available at \url{https://github.com/skytinstone/hybridquant}. Each table is produced by
+\texttt{python scripts/run\_grid.py -{}-config configs/<name>.yaml}, each report by
+\texttt{python analysis/report.py -{}-stage <name> -{}-inputs results/<name>.jsonl}, and the whole
+pipeline by \texttt{bash scripts/run\_all.sh}. All datasets used are public (WikiText-2, C4, GSM8K). The
+author declares no conflict of interest and no external funding.

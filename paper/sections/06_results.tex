@@ -1,0 +1,194 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{The grid: a large and stable asymmetry}
+\label{sec:grid}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/heatmap_0.8b.pdf}
+\includegraphics[width=0.49\textwidth]{figures/heatmap_4b.pdf}
+\caption{$\dnll$ (nats) over the $(\bkv,\bs)$ grid, RTN (left of each pair) and error feedback (right),
+for Qwen3.5-0.8B (full grid) and 4B (core cells; blank = not run). 3 seeds $\times$ 20 windows.}
+\label{fig:heatmap}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pareto_4b.pdf}
+\caption{Cache footprint against $\dnll$ on Qwen3.5-4B at $T=512$, 4k and 32k. Loss is measured at 512
+tokens; footprint from eqs.~\ref{eq:kv}--\ref{eq:state}, without the EF residual. Shape: setting;
+colour: EF off (blue) or on (red); dashed: Pareto front. KV4+S8 (16.8~MB) lies on the front with no
+measurable loss.}
+\label{fig:pareto}
+\end{figure*}
+
+Figure~\ref{fig:heatmap} shows the full grid on 0.8B and the core cells on 4B. The dominant feature is
+the asymmetry between the two memories. On 0.8B, 4-bit KV costs $+0.028$ nats $[0.024, 0.032]$ over a
+bf16 NLL of 2.974, while 4-bit state costs $+1.049$ $[1.001, 1.094]$, thirty-seven times more for the
+same bit-width. The 8-bit state costs $+0.015$ $[0.010, 0.020]$. At 4B the pattern is the same and
+sharper: 4-bit KV is indistinguishable from bf16 ($+0.001$ $[-0.003, 0.004]$), 4-bit state costs
+$+0.825$ $[0.751, 0.902]$, and 8-bit state costs $+0.004$ $[0.001, 0.007]$, statistically
+distinguishable from zero but about four times below the 8-bit cost on 0.8B. Reading down the state axis
+on 0.8B with round-to-nearest, the state costs $+0.372$ $[0.347, 0.395]$ at 5 bits and $+0.135$
+$[0.122, 0.148]$ at 6 bits; with error feedback on, it is unusable at 4 bits ($+0.524$), marginal at
+5 bits ($+0.146$), usable at 6 bits ($+0.050$) and lossless at 8 bits ($+0.001$). Along the KV axis,
+8-bit storage is exactly lossless ($-0.000$) and the loss stays small until 2 bits, where it jumps to
+$+0.439$ $[0.416, 0.464]$ on 0.8B; on 4B, 2-bit KV with an 8-bit state costs $+0.258$
+$[0.239, 0.279]$. The 8-bit state is thus the first bit-width that is lossless, and the 4-bit KV cache is
+lossless or nearly so at every size we tested.
+
+\subsection{Error feedback}
+\label{sec:ef-results}
+
+Error feedback is the largest lever that leaves the stored format and the paged-cache footprint
+unchanged. On 0.8B it halves the 4-bit state loss, from $+1.049$ to $+0.524$ (KV in bf16), cuts the
+5-bit loss from $+0.372$ to $+0.146$ and the 6-bit loss from $+0.135$ to $+0.050$, and lowers the joint
+$(\mathrm{KV4},\mathrm{S4})$ cell from $+1.105$ to $+0.566$. Averaged over all cells of the grid in which the state is
+quantized, EF lowers $\dnll$ by 0.222 nats on 0.8B (20 cells), 0.440 on 2B (6 cells), 0.101 on 4B
+(8 cells, range $-0.351$ to $+0.000$) and 0.045 on 9B (6 cells); the absolute benefit shrinks with scale
+because the RTN loss it repairs shrinks with scale (Section~\ref{sec:scale}). At 8 bits EF is
+unnecessary on NLL (0.8B: $+0.001$ with EF versus $+0.015$ without). The cost is the $16|S|$-bit residual
+per active request, which is why the recipe in Section~\ref{sec:recipe} reports EF cells with and without
+that transient buffer.
+
+\subsection{Memory against accuracy: the recipe}
+\label{sec:recipe}
+
+Figure~\ref{fig:pareto} turns the 4B grid into a frontier. At $T=512$ the bf16 caches occupy 41.9~MB. The
+joint cell $(\mathrm{KV4},\mathrm{S6})$ with error feedback costs $+0.044$ $[0.036, 0.053]$ nats at 13.6~MB, 32\% of bf16;
+without EF the same cell costs $+0.091$ $[0.081, 0.101]$. On GSM8K the same recipe cell keeps accuracy at
+0.555 against 0.600 for bf16; it loses 35 problems and gains 26, a difference that is not significant
+(McNemar $p=0.31$). The $(\mathrm{KV4},\mathrm{S8})$ cell sits at 40\% (16.8~MB by~\eqref{eq:kv} and~\eqref{eq:state}); on
+Qwen3.5-4B it is lossless, $+0.003$ $[-0.001, 0.007]$ nats with RTN and $-0.001$ $[-0.004, 0.003]$ with
+EF, with needle-in-a-haystack accuracy 1.00 at 4k and 16k; $(\mathrm{KV8},\mathrm{S8})$ at 21.0~MB (50\%) costs $+0.004$
+$[0.001, 0.007]$ with RTN, like the 8-bit state alone, and $-0.001$ $[-0.002, 0.001]$ with error
+feedback. On 0.8B the same cell costs $+0.043$ nats with RTN and $+0.029$ with EF. By comparison, the
+best one-memory configurations, KV-only at 4 bits and state-only at 8 bits, each stop at 70\% of the bf16
+footprint, because at $T=512$ the untouched memory is at least as large as the one being compressed. The
+joint optimum is therefore not marginally better than the one-dimensional slices that prior work
+explores; on Qwen3.5-4B it reaches 40\% of bf16 with no measurable loss where either slice stops at
+70\%. Table~\ref{tab:headline} collects the headline cells. At $T=4$k and 32k the KV cache dominates the
+footprint (Figure~\ref{fig:crossover}) and the state bits barely move the memory axis: at 32k with the KV
+cache in bf16, the difference between a 6-bit and a 16-bit state is 1.4\% of the total, and with the KV
+cache at 4 bits it is about 5\%, so the state should be the last memory to lose bits at long context, and
+the KV cache the first.
+
+\subsection{Scale}
+\label{sec:scale}
+
+The asymmetry holds at every scale (Appendix Figure~\ref{fig:scale}). The 4-bit state penalty is
+$+1.049$ (0.8B), $+1.808$ (2B), $+0.825$ (4B) and $+0.283$ (9B); the 4-bit KV penalty is $+0.028$,
+$+0.011$, $+0.001$ (n.s.) and $+0.006$; the 8-bit state penalty is $+0.015$, $+0.010$, $+0.004$ and
+$+0.003$ (n.s.). The state penalty falls with scale, as one would expect if larger models have more
+redundant state capacity, but 2B is an outlier with a penalty nearly twice that of 0.8B. This is not a
+cache-size effect: 0.8B and 2B have exactly the same $\KV$ per token and the same $|S|$
+(Section~\ref{sec:setup}), so the 2B model stores the same number of elements at the same precision.
+What differs is the hidden size, which is twice as large at 2B, so the 2B model packs a wider residual
+stream through a state of the same capacity. The excess is confined to 4-bit round-to-nearest: with error
+feedback the 4-bit state costs $+0.524$ on 0.8B and $+0.577$ on 2B, nearly equal, and at 6 bits RTN 2B is
+below 0.8B ($+0.090$ versus $+0.135$). This points to the freezing effect of Section~\ref{sec:ef}, where
+updates below the 4-bit step are lost, being stronger at 2B; the mechanism is left open
+(Section~\ref{sec:discussion}).
+
+\subsection{Second corpus}
+\label{sec:c4}
+
+The 0.8B core cells on C4 validation reproduce WikiText-2 cell for cell: over a bf16 NLL of 3.154, 4-bit
+state costs $+1.031$ $[0.975, 1.086]$, 4-bit KV $+0.023$ $[0.019, 0.027]$, 8-bit state $+0.025$
+$[0.021, 0.030]$, and the mean EF effect is again $-0.222$ nats (6 cells). The C4 core-cell table is in
+Appendix~\ref{app:results}.
+
+\subsection{Task dependence}
+\label{sec:task}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/niah_kv_vs_state_4b.pdf}
+\includegraphics[width=0.49\textwidth]{figures/gsm8k_acc_4b.pdf}
+\caption{Task dependence on Qwen3.5-4B. Left: needle-in-a-haystack accuracy at 4k and 16k ($n=50$ each)
+with only the KV cache or only the state quantized. Right: GSM8K accuracy, $n=200$ per bar; red bars use
+error feedback; bootstrap 95\% intervals.}
+\label{fig:task}
+\end{figure*}
+
+The memory that limits accuracy depends on what the model is asked to do (Figure~\ref{fig:task}).
+This is consistent with cache ablation and swapping experiments on the same model families, in which
+exact retrieval depends on the attention cache~\cite{afendulev2026recalls}.
+
+\paragraph{Retrieval is bounded by the KV cache.} On 4B, needle-in-a-haystack accuracy is 1.00 at both
+4k and 16k in bf16, with 4-bit KV, and with 8-bit state. Quantizing the state to 4 bits, the setting that
+costs 0.8 nats on NLL, leaves retrieval at 0.96 (4k) and 1.00 (16k), with or without error feedback, and
+the joint $(\mathrm{KV4},\mathrm{S4})$ cell at 0.98 and 1.00. The only configuration that hurts is 2-bit KV: 0.94 and 0.92
+on 4B, and 0.32 and 0.54 on 0.8B, where bf16 is 1.00 at both lengths. Retrieval reads the needle back
+through attention over the cached keys, so it is the fidelity of the KV cache, not of the state, that
+decides whether the code survives.
+
+\paragraph{Reasoning is bounded by the state.} On GSM8K in thinking mode, 4B scores 0.600
+$[0.535, 0.665]$ in bf16 ($n=200$), generating 2,912 tokens on average, with 48.5\% of generations
+hitting the 4,096-token budget. Four-bit KV is lossless (0.595 $[0.525, 0.660]$). The 8-bit state, which
+costs $+0.004$ nats on NLL at this scale, lowers accuracy to 0.345 $[0.280, 0.410]$. Because the run uses
+one seed at temperature 1.0, we compare problems one by one with an exact McNemar test: the 8-bit state
+loses 67 problems that bf16 solves and gains 16 ($p=1.4\times10^{-8}$), whereas 4-bit KV loses 30 and
+gains 29 ($p=1.0$). The claim is scoped to bit-widths that are lossless on NLL: at those widths the state
+breaks reasoning and the KV cache does not. The KV cache is not irrelevant to reasoning, since 2-bit KV
+with an 8-bit state collapses accuracy to 0.030; it is robust down to 4 bits.
+
+The failure mode is visible in the generations (Appendix Figures~\ref{fig:niah-behaviour}
+and~\ref{fig:gsm8k-length}). Failing cells do not produce short wrong answers; they run to the token
+budget and repeat themselves. With a 6-bit state, 99.5\% of generations hit the 4,096-token budget
+against 48.5\% for bf16, and the 8-gram repetition rate is 0.205 to 0.372 for the round-to-nearest cells
+that fail, against 0.086. A long chain of thought re-stores the state thousands of times, so a rounding
+error that is invisible over a 256-token decode window has thousands of tokens to derail the reasoning
+into long, looping generations.
+
+Error feedback repairs most of the damage: it raises the 6-bit state from 0.105 to 0.560, the joint
+$(\mathrm{KV4},\mathrm{S6})$ cell from 0.100 to 0.555 and the 4-bit state from 0.045 to 0.345, and brings the
+budget-exhaustion and repetition rates of the 6-bit cells back near bf16 (57\% and 0.092 for the 6-bit
+state with EF). Neither 6-bit EF cell is distinguishable from bf16 (6-bit state $p=0.37$, joint
+$p=0.31$). At 4 bits the repair is partial: error feedback recovers accuracy to 0.345, but the
+repetition rate stays at 0.375, so it restores correct answers without removing the looping; at 6 bits
+it removes both. A 6-bit state with error feedback (0.560) also beats an 8-bit state without it (0.345):
+compared directly, 60 problems are solved only by the former and 17 only by the latter
+($p=9\times10^{-7}$). On reasoning, error feedback is worth more than two extra bits. It also restores the
+8-bit state exactly to bf16: 0.600, with 32 problems lost and 32 gained ($p=1.0$), and against the 8-bit
+state without it, 65 problems solved only with error feedback and 14 only without
+($p=5.2\times10^{-9}$). It removes the budget exhaustion and the looping as well (50.0\% and 0.086, equal
+to bf16). With error feedback, every state bit-width from 6 bits up is statistically indistinguishable
+from bf16 on GSM8K.
+
+\subsection{Longer decoding}
+\label{sec:longdecode}
+
+The language-modelling metric decodes 256 tokens, whereas the GSM8K generations re-store the state
+thousands of times. To connect the two we repeat the core cells with 1,024 decode tokens on 0.8B and 4B
+(Appendix Figure~\ref{fig:longdecode} and tables). These windows differ from those of the 512-token grid,
+so we compare the size of the change rather than individual digits. Under round-to-nearest the state
+penalty grows with the decode length: on 4B the 4-bit state goes from $+0.825$ to $+1.187$, the 6-bit
+state from $+0.088$ to $+0.116$ and the 8-bit state from $+0.004$ to $+0.011$; on 0.8B the 6-bit penalty
+nearly doubles ($+0.135$ to $+0.253$) and the 8-bit penalty more than triples ($+0.015$ to $+0.051$), as
+expected if rounding error keeps accumulating. With error feedback the 6- and 8-bit penalties do not grow
+(4B: $+0.037$ to $+0.038$ and $-0.000$ to $+0.000$; 0.8B: $+0.050$ to $+0.053$ and $+0.001$ to
+$+0.004$), while the 4-bit penalty grows only modestly ($+0.476$ to $+0.562$ on 4B, $+0.524$ to $+0.613$
+on 0.8B). The KV penalty does not change with length ($+0.001$ and $+0.001$ on 4B, $+0.028$ and $+0.027$
+on 0.8B), and the joint $(\mathrm{KV4},\mathrm{S4})$ excess stays non-significant on 4B ($+0.003$ $[-0.019, 0.025]$). This
+links the language-modelling results to the GSM8K failure, and it is the strongest evidence that error
+feedback stops the accumulation rather than only lowering its level.
+
+\subsection{A Mamba-2 control}
+\label{sec:mamba}
+
+On Falcon-H1-1.5B (3 seeds $\times$ 20 documents, bf16 NLL 2.550; Appendix Figure~\ref{fig:falcon}) the
+KV side of the asymmetry is unchanged but the state side disappears. The KV cache behaves as in Qwen3.5:
+4-bit KV costs $+0.010$ $[0.004, 0.015]$ nats and 2-bit KV with an 8-bit state costs $+0.205$. The
+Mamba-2 state, however, tolerates 4-bit storage with no measurable loss ($+0.004$ $[-0.010, 0.018]$),
+where the GDN state loses 0.8 to 1.8 nats, and every state cell from 4 to 8 bits, with and without error
+feedback, is within $\pm0.02$ nats of bf16. A few of these cells are slightly below bf16 with intervals
+that exclude zero (8-bit $-0.014$, 6-bit $-0.018$); we report them as within $\pm0.02$ nats and do not
+interpret them. The joint $(\mathrm{KV4},\mathrm{S4})$ excess is $-0.002$ $[-0.008, 0.005]$, and error feedback has no
+effect (mean change $+0.012$ nats over 6 cells). This is consistent with the delta rule, which erases
+and overwrites the state along $k_t$ in~\eqref{eq:gdn}, being what makes the GDN state fragile, as
+Section~\ref{sec:background} anticipated. Falcon-H1 differs from Qwen3.5 in more than the update rule,
+however: every layer is a parallel attention and Mamba-2 block, its state dimension is larger (256), and
+the model and its training recipe differ. The comparison therefore supports, but does not isolate, the
+delta rule as the cause.
