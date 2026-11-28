@@ -70,7 +70,11 @@ next largest is layer 18 at $+0.031$, layer 0 again has one of the shortest half
 the correlation with $\nhalf$ is again absent (Spearman $+0.13$, permutation $p=0.54$). The dominance of
 the first GDN layer, whose state is written from raw token embeddings and read by every layer above it,
 points instead to position in the network as the relevant variable, and to layer 0 as the obvious
-candidate for a higher bit-width in a mixed-precision scheme; we leave that scheme to future work.
+candidate for a higher bit-width in a mixed-precision scheme. Jiang~\cite{jiang2026scale} reports the
+same concentration on Qwen3.5-0.8B and 2B (63 to 78\% of the summed single-layer damage at 4 bits) and
+finds that simply protecting the first three layers matches a learned allocation; our sweep adds the 4B
+scale and the null result against the half-life prediction. We leave a mixed-precision scheme to future
+work.
 
 \subsection{State format ablation}
 \label{sec:ablation}

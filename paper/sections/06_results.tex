@@ -113,6 +113,8 @@ error feedback; bootstrap 95\% intervals.}
 \end{figure*}
 
 The memory that limits accuracy depends on what the model is asked to do (Figure~\ref{fig:task}).
+This is consistent with cache ablation and swapping experiments on the same model families, in which
+exact retrieval depends on the attention cache~\cite{afendulev2026recalls}.
 
 \paragraph{Retrieval is bounded by the KV cache.} On 4B, needle-in-a-haystack accuracy is 1.00 at both
 4k and 16k in bf16, with 4-bit KV, and with 8-bit state. Quantizing the state to 4 bits, the setting that

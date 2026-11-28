@@ -22,9 +22,9 @@ problems, thinking mode. NIAH: mean over 4k and 16k. -- = not evaluated.}
 Quantizing inference memory is the standard way to fit more context or more concurrent requests on a
 device, and for the KV cache it is mature: 4-bit storage is nearly free and 2-bit storage is usable with
 care~\cite{hooper2024kvquant,liu2024kivi}. For the recurrent state the picture is much newer and much
-less forgiving: the first post-training studies, all from the last three months, report that even 8-bit
+less forgiving: the first post-training studies, all from the second half of 2026, report that even 8-bit
 storage can hurt and that 4-bit storage breaks the
-model~\cite{zhang2026damp,pan2026leapquant,yao2026stepquant}. Each of these works, however, treats one
+model~\cite{zhang2026damp,pan2026leapquant,yao2026stepquant,jiang2026scale}. Each of these works, however, treats one
 memory in isolation and leaves the other in full precision. Nobody has asked the question a serving
 engine actually faces: given a total memory budget, how should the bits be split between the KV cache
 and the recurrent state?
@@ -60,7 +60,8 @@ asymmetry between the two memories is large and stable: 4-bit KV costs at most 0
 \item An error-propagation model for the gated delta rule (Section~\ref{sec:errprop}) whose steady-state
 bound explains the asymmetry, together with a test of its per-layer prediction that is \emph{not}
 supported: at both 0.8B and 4B a single early layer dominates the summed single-layer sensitivity
-(38\% and 80\%) and the correlation with the decay half-life is absent at both sizes (Spearman $-0.08$
+(38\% and 80\%), in line with the first-layer concentration reported concurrently on smaller
+models~\cite{jiang2026scale}, and the correlation with the decay half-life is absent at both sizes (Spearman $-0.08$
 and $+0.13$). A noise-matched control explains why the bound is loose: round-to-nearest is idempotent, so
 re-storing an already rounded state injects no new error, whereas the bound assumes fresh error at every
 token.
