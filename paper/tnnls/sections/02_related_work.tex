@@ -1,0 +1,64 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{KV-cache quantization.} Compressing the KV cache of softmax attention is well studied. KIVI
+quantizes keys per channel and values per token to 2 bits without tuning~\cite{liu2024kivi}; KVQuant
+adds pre-RoPE key quantization, non-uniform codebooks and outlier isolation to reach very long
+contexts~\cite{hooper2024kvquant}; GEAR pairs low-bit codes with a low-rank residual~\cite{kang2024gear};
+rotation-based methods such as QuaRot and KVLinC flatten outliers before
+quantization~\cite{ashkboos2024quarot,saxena2025kvlinc}. A second line targets reasoning models whose long
+chains of thought accumulate KV error: PM-KVQ lowers precision progressively during
+generation~\cite{liu2025pmkvq}, and MixKVQ allocates per-channel precision from query
+relevance~\cite{zhang2025mixkvq}; an empirical study finds 4-bit KV close to lossless and 3-bit harmful
+for reasoning~\cite{liu2025quanthurts}. All of these assume a pure attention model with a single,
+token-indexed memory.
+
+\paragraph{Recurrent-state quantization.} Hybrid models expose a second memory that these methods do not
+touch. Post-training quantization of the recurrent state has been studied only since mid-2026. DAMP
+reports that 8-bit state storage already degrades GDN and KDA models and proposes decay-aware mixed
+precision across channels~\cite{zhang2026damp}; STEPQuant allocates bits by the lifetime of each state
+unit~\cite{yao2026stepquant}; LeapQuant keeps a few high-precision compensator tokens next to an 8-bit
+state~\cite{pan2026leapquant}; DASC selects which state units to checkpoint at all~\cite{yu2026dasc}.
+A second wave refines this picture. Chen and He derive per-channel distortion weights from the
+observability Gramian for calibration-free mixed precision~\cite{chen2026lowbit}; Li et al.\ trace error
+accumulation to small updates that are lost in rounding and preserve them with a low-rank bypass and
+directional rounding~\cite{li2026preserving}; Huang et al.\ allocate per-head bit-widths from gradient
+sensitivity and keep recent writes in a higher-precision sliding window~\cite{huang2026gga}; Nazari et
+al.\ combine value-axis scale grouping, decay-based mixed precision and stochastic rounding for 8-bit
+states~\cite{nazari2026lores}; and Jiang identifies a feedback between the quantizer scale and the state
+and reports that single-layer sensitivity on Qwen3.5-0.8B and 2B is concentrated in the first GDN
+layer~\cite{jiang2026scale}, a concentration that our layer sweep also finds and extends to 4B
+(Section~\ref{sec:layer-sensitivity}).
+Related work on weight quantization shows that GDN projections survive 4-bit
+NVFP4~\cite{kozyrev2026nvfp4}, and a study of recurrent-state write-back in a GRU model from a different
+domain isolates the same freezing effect that coarse state storage produces~\cite{erbas2026writeback}.
+To our knowledge, every one of these works quantizes the state with the KV cache held at full
+precision. We quantize both memories together, under a shared budget, and ask how the bits should be
+split between them.
+
+\paragraph{Mixed precision and bit allocation.} Several KV methods allocate precision non-uniformly
+inside the cache: QAQ keeps attention-sensitive tokens at higher precision~\cite{dong2024qaq}, KVTuner
+searches a layer-wise mixed-precision schedule~\cite{li2025kvtuner}, and rate--distortion formulations
+choose per-channel bit-widths under a budget~\cite{zuo2026ratequant}. On the state side, DAMP and
+STEPQuant allocate bits across channels or units of a single state. Our allocation
+problem~\eqref{eq:alloc} sits one level above these: it decides how much of the budget each memory
+receives, and any intra-memory scheme can be applied inside the resulting split. We therefore use
+uniform group quantization within each memory and leave the composition with intra-memory schemes to
+future work.
+
+\paragraph{Scope.} We study post-training, data-free quantization of inference memory with the weights
+untouched. Quantization-aware training and distillation (e.g.\ QAD on
+Qwen3.5-4B~\cite{kim2026qad}) and weight-only PTQ (GPTQ, AWQ~\cite{frantar2023gptq,lin2024awq}) are
+complementary and out of scope; they change the model, whereas we change only what is stored between
+decoding steps.
+
+\paragraph{Hybrid architectures and serving.} Gated DeltaNet combines the delta
+rule~\cite{schlag2021fwp,yang2024deltanet} with Mamba-2 style gating~\cite{dao2024mamba2,yang2025gdn} and
+is the dominant mixer in Qwen3.5~\cite{qwen2026qwen35}; Kimi Linear uses a channel-wise decay
+variant~\cite{kimi2025linear}. Serving engines store the state in bf16 regardless of KV precision, which
+is why 8-bit KV storage yields no memory saving on hybrids at short context and $1.84\times$ rather than
+$2\times$ at 32k tokens~\cite{vllm2026fp8kv}. A comment in the same discussion reports, from the
+commenter's own runs on Qwen3.5-4B, that INT8 state storage lowers GSM8K accuracy from 81\% to 41\% and
+that error feedback restores it to 81\%. Our controlled measurement agrees in direction and magnitude of
+the repair (0.600 to 0.345, restored to 0.600 with error feedback; Section~\ref{sec:task}); our bf16
+accuracy is lower because of the 4,096-token budget, which 48.5\% of bf16 generations reach.

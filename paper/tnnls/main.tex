@@ -1,0 +1,86 @@
+% Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs
+% IEEE Transactions on Neural Networks and Learning Systems submission version.
+% Build: latexmk -pdf supplementary.tex, then latexmk -pdf main.tex (xr cross-references).
+\documentclass[journal]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\let\proof\relax
+\let\endproof\relax
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[ruled,linesnumbered,lined]{algorithm2e}
+\usepackage{cite}
+\usepackage[hyphens]{url}
+\usepackage{xr-hyper}
+\usepackage[hidelinks]{hyperref}
+\externaldocument{supplementary}
+
+\newtheorem{proposition}{Proposition}
+
+% Run-in \paragraph headings as in the arXiv version: unnumbered, and the
+% titles already end with a period, so no extra colon.
+\setcounter{secnumdepth}{3}
+\makeatletter
+\def\@IEEEsectpunct{\ }
+\makeatother
+
+% Notation
+\newcommand{\bkv}{b_{kv}}
+\newcommand{\bs}{b_s}
+\newcommand{\Hkv}{H_{kv}}
+\newcommand{\nhalf}{n_{1/2}}
+\newcommand{\abar}{\bar\alpha}
+\newcommand{\dbar}{\bar\delta}
+\newcommand{\KV}{|\mathrm{KV}|}
+\newcommand{\dnll}{\Delta\mathrm{NLL}}
+
+\begin{document}
+
+\title{Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs}
+
+\author{Minseok Shin\thanks{M. Shin is with Horcrux Technologies, Seoul, Republic of Korea (e-mail: horcruxtech.ai@gmail.com; stevenshin16@korea.ac.kr).}}
+
+\maketitle
+
+\begin{abstract}
+Hybrid language models that interleave linear-attention layers with softmax attention keep two inference
+memories: a KV cache that grows with the context and a fixed-size recurrent state. Post-training
+quantization has studied each in isolation, but a serving engine must split one budget between them. We
+present the first joint study of post-training, calibration-free quantization of both memories in Gated
+DeltaNet hybrids (Qwen3.5, 0.8B to 9B), with a Mamba-2 hybrid (Falcon-H1) as control. The asymmetry is
+large: 4-bit KV costs at most 0.03 nats, whereas a 4-bit state costs about one nat; in the Mamba-2 hybrid
+the same 4-bit state costs nothing, pointing to the delta rule. The two errors are only weakly
+super-additive, so the memories can be allocated almost independently. A noise-matched control shows that
+round-to-nearest is idempotent, which keeps state error far below a worst-case bound, while per-layer
+sensitivity is concentrated in the first layer rather than following the decay half-life. The limiting
+memory is task dependent: retrieval is bounded by the KV cache and reasoning by the state, where an 8-bit
+state lowers GSM8K accuracy from 0.600 to 0.345 unless error feedback is used. On Qwen3.5-4B, 4-bit KV
+with a 6-bit state and error feedback uses 32\% of the bf16 cache for 0.04 nats and GSM8K 0.555, and
+4-bit KV with an 8-bit state and error feedback is lossless at 40\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Large language models, hybrid linear attention, KV-cache quantization, recurrent-state quantization,
+post-training quantization.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_background}
+\input{sections/04_method}
+\input{sections/05_setup}
+\input{sections/06_results}
+\input{sections/07_analysis}
+\input{sections/08_discussion}
+\input{sections/09_conclusion}
+
+\appendices
+\input{sections/appendix}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

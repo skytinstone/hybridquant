@@ -1,0 +1,29 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{Where the bits should go.} The results support a simple rule for GDN hybrids that is consistent
+across language modelling, retrieval and reasoning. First, keep error feedback on the state at all times:
+its residual lives with the request rather than in the paged cache, so it costs no cache memory, and
+without it even an 8-bit state lowers GSM8K accuracy from 0.600 to 0.345 ($p=1.4\times10^{-8}$). Second,
+the default setting is 4-bit KV with a 6-bit state and error feedback: on Qwen3.5-4B it uses 32\% of the
+bf16 cache footprint at 512 tokens, costs $+0.044$ nats, and keeps GSM8K at 0.555, not distinguishable
+from bf16 ($p=0.31$); its retrieval accuracy is 1.00. Third, for a lossless setting use 4-bit KV with an
+8-bit state and error feedback at 40\%: on Qwen3.5-4B it costs $-0.001$ nats with retrieval at 1.00, and
+its components are lossless on every task measured for them (the 8-bit state with error feedback scores
+0.600 on GSM8K, $p=1.0$, and 4-bit KV 0.595, $p=1.0$); the joint cell itself was not evaluated on GSM8K.
+An 8-bit state without error feedback should not be treated as safe for reasoning. If memory must go
+lower, reduce the state bits under error feedback rather than taking the KV cache to 2 bits ($+0.44$
+nats on 0.8B, a measurable retrieval loss and GSM8K 0.030). At long context the KV cache is the footprint
+and the state is a rounding error on the memory axis, so bits should be removed from the KV cache first
+and the state should keep its bits.
+
+\paragraph{Limitations.} (i) Quantization is simulated; we measure accuracy, not speed, and a real low-bit
+state kernel has to reproduce the store-time semantics of Algorithm~\ref{alg:step}, including the
+residual buffer for error feedback. (ii) The language-modelling metric uses 256 decode tokens, checked at
+1,024 on two sizes; longer horizons remain untested apart from the GSM8K generations, which are a single
+task on one model size, with one seed at temperature 1.0 on a 200-problem subset. With one seed at
+temperature 1.0, configurations whose net difference to bf16 is below roughly 15 problems (0.075) are not
+distinguishable (McNemar $p>0.05$ for KV4, S6+EF and KV4+S6+EF). (iii) The study covers one GDN family
+at four sizes, up to 9B parameters, and one Mamba-2 control at one size; whether the asymmetry and the recommended recipe hold at 27B and beyond is untested. (iv) The 2B anomaly in Section~\ref{sec:scale} is
+unexplained, but confined to 4-bit RTN. (v) Only uniform asymmetric group quantization is studied; the
+intra-memory schemes of DAMP, STEPQuant and KIVI are orthogonal and could be composed with our split.

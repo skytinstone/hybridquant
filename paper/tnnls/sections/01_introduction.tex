@@ -1,0 +1,91 @@
+\section{Introduction}
+\label{sec:intro}
+
+The memory that a language model keeps during generation used to be one thing: the key-value (KV) cache
+of its attention layers, growing linearly with the context. In 2026 the dominant open-weight families no
+longer look like that. Qwen3.5, Kimi Linear and Nemotron interleave a few softmax-attention layers with
+many linear-attention layers, and the linear layers keep a fixed-size recurrent state instead of a
+cache~\cite{kimi2025linear,qwen2026qwen35,yang2025gdn}. A hybrid model therefore carries two memories
+with different shapes, different growth laws and, as we show, different responses to low-precision
+storage.
+
+\begin{table}[t]
+\caption{Headline results on Qwen3.5-4B. Mem.: footprint of both caches at $T=512$ relative to bf16
+(eqs.~\ref{eq:kv}--\ref{eq:state}). $\dnll$: 3 seeds $\times$ 20 WikiText-2 windows. GSM8K: 200
+problems, thinking mode. NIAH: mean over 4k and 16k. -- = not evaluated.}
+\label{tab:headline}
+\setlength{\tabcolsep}{3pt}
+\resizebox{0.995\linewidth}{!}{\input{tables/table1}}
+\vspace{6pt}
+\end{table}
+
+Quantizing inference memory is the standard way to fit more context or more concurrent requests on a
+device, and for the KV cache it is mature: 4-bit storage is nearly free and 2-bit storage is usable with
+care~\cite{hooper2024kvquant,liu2024kivi}. For the recurrent state the picture is much newer and much
+less forgiving: the first post-training studies, all from the second half of 2026, report that even 8-bit
+storage can hurt and that 4-bit storage breaks the
+model~\cite{zhang2026damp,pan2026leapquant,yao2026stepquant,jiang2026scale}. Each of these works, however, treats one
+memory in isolation and leaves the other in full precision. Nobody has asked the question a serving
+engine actually faces: given a total memory budget, how should the bits be split between the KV cache
+and the recurrent state?
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/overview.pdf}
+\caption{Overview. One Qwen3.5 block (three Gated DeltaNet layers, one gated attention layer), its two
+inference memories, and the two store-time quantization hooks. Error feedback (dashed) keeps a
+full-precision residual beside the quantized state.}
+\label{fig:overview}
+\end{figure*}
+
+This paper answers that question empirically and explains the answer analytically. Three properties of
+hybrid models make it non-trivial. First, the two memories trade places as the context grows: below a
+crossover length $T^\star$ (768 tokens for Qwen3.5-4B) the recurrent state is the larger memory, above it
+the KV cache is. Second, their errors propagate differently. A rounded key is wrong once and stays wrong;
+a rounded state is fed back into a recurrence, so its error is damped by the model's learned decay gates
+but replenished at every token, converging to a steady state that depends on the layer. Third, the two
+errors meet: attention layers read hidden states produced by quantized recurrences and vice versa, so
+the loss under joint quantization need not be the sum of the losses under each alone.
+
+We study these questions with store-time fake quantization, a post-training scheme that needs no
+calibration data and leaves the weights untouched, on Qwen3.5 models from 0.8B to 9B parameters, and on
+Falcon-H1 as a Mamba-2 based control, measuring teacher-forced decoding loss, mathematical reasoning in
+thinking mode and long-context retrieval, with and without error feedback on the state. Our
+contributions are:
+\begin{itemize}
+\item A joint bit-allocation study of KV cache and recurrent state under a shared memory budget, the
+first to our knowledge, with a Pareto analysis across context length, model scale and task. The
+asymmetry between the two memories is large and stable: 4-bit KV costs at most 0.03 nats at every scale,
+4-bit state costs about one nat, and the state needs 8 bits to come within 0.02 nats of bf16.
+\item An error-propagation model for the gated delta rule (Section~\ref{sec:errprop}) whose steady-state
+bound explains the asymmetry, together with a test of its per-layer prediction that is \emph{not}
+supported: at both 0.8B and 4B a single early layer dominates the summed single-layer sensitivity
+(38\% and 80\%), in line with the first-layer concentration reported concurrently on smaller
+models~\cite{jiang2026scale}, and the correlation with the decay half-life is absent at both sizes (Spearman $-0.08$
+and $+0.13$). A noise-matched control explains why the bound is loose: round-to-nearest is idempotent, so
+re-storing an already rounded state injects no new error, whereas the bound assumes fresh error at every
+token.
+\item A direct test of additivity between the two error sources. Joint quantization is weakly
+super-additive at small scale (excess $+0.03$ to $+0.05$ nats at the 4-bit/4-bit corner on 0.8B and 2B
+and on a second corpus) and additive at 9B, so the two memories can be allocated almost independently.
+\item Evidence that the memory that limits accuracy depends on the task: the state for language
+modelling, the KV cache for long-context retrieval (only 2-bit KV hurts, 4-bit state does not), and the
+state for reasoning: on Qwen3.5-4B an 8-bit state, lossless on language modelling, lowers GSM8K accuracy
+from 0.600 to 0.345 while 4-bit KV is lossless (0.595), and error feedback restores the 8-bit state to
+bf16 accuracy (0.600) and a 6-bit state to 0.560.
+\item A practical recipe with error feedback always on: on Qwen3.5-4B, 4-bit KV with a 6-bit state and
+error feedback costs 0.04 nats at 32\% of the bf16 footprint at 512 tokens and keeps GSM8K accuracy at
+0.555 against 0.600, not distinguishable from bf16 (Table~\ref{tab:headline}); 4-bit KV with an 8-bit
+state is lossless at 40\% of the bf16 footprint on Qwen3.5-4B ($+0.003$ nats RTN, $-0.001$ with error
+feedback), with retrieval at 1.00; at long context the KV cache dominates memory and the state bits
+should be the last to go.
+\end{itemize}
+Code, configurations and raw results are released at \url{https://github.com/skytinstone/hybridquant}.
+
+\paragraph{Organization.} Section~\ref{sec:related} positions the work; Section~\ref{sec:background}
+fixes notation and derives the memory crossover; Section~\ref{sec:method} defines store-time
+quantization, the error-propagation model with its steady-state bound
+(Proposition~\ref{prop:steady}), error feedback, and the allocation problem together with the metrics
+we report; Sections~\ref{sec:setup} to~\ref{sec:analysis} give the experimental setup, main results and
+analysis; Section~\ref{sec:discussion} draws the practical recipe and states limitations. Proofs are in the appendix and full
+result tables are in the Supplementary Material.

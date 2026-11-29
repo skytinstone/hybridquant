@@ -26,3 +26,15 @@ paper/*.synctex.gz
 paper/main.pdf
 paper/arxiv_v1/
 paper/arxiv_v1.zip
+
+# TNNLS submission: build outputs and the generated upload files
+paper/tnnls/*.aux
+paper/tnnls/*.bbl
+paper/tnnls/*.blg
+paper/tnnls/*.fdb_latexmk
+paper/tnnls/*.fls
+paper/tnnls/*.log
+paper/tnnls/*.out
+paper/tnnls/*.pdf
+paper/tnnls/IEEEtran.cls
+paper/tnnls/out/
