@@ -38,3 +38,7 @@ paper/tnnls/*.out
 paper/tnnls/*.pdf
 paper/tnnls/IEEEtran.cls
 paper/tnnls/out/
+
+# Journal submission copies are kept outside the repo
+paper/tnnls/
+paper/tnnls_anon/
