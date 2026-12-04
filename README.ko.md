@@ -31,6 +31,11 @@
 
 ## 연구 개요
 
+![개요: Qwen3.5 블록 하나, 두 추론 메모리, 저장 시점 양자화기 두 개](docs/figures/overview.png)
+
+*논문 그림 1. Qwen3.5 블록 하나(Gated DeltaNet 층 셋, gated attention 층 하나), 추론 중 두 메모리, 저장 시점 양자화 훅
+두 개를 보여 줍니다. 점선으로 표시한 오차 피드백은 양자화된 상태 옆에 full precision 잔차를 따로 들고 갑니다.*
+
 하이브리드 LLM은 추론하는 동안 두 가지 메모리를 들고 있습니다.
 
 | 메모리 | 만드는 층 | 모양 | 문맥이 길어지면 커지는가 |
@@ -76,6 +81,27 @@
 | **바로 적용 가능** | `transformers` 캐시에 저장 시점 훅만 겁니다. 모델 코드 수정과 전용 커널이 모두 필요 없습니다. |
 | **폭넓은 검증** | 모델 크기 4종(0.8B~9B), 아키텍처 2종(Gated DeltaNet, Mamba-2), 말뭉치 2종(WikiText-2, C4), 과제 3종(언어 모델링, NIAH, GSM8K)으로 검증했습니다. |
 | **재현 가능** | 셀마다 시드 3개 × 문서 20개를 쓰고, 짝지은 부트스트랩 95% 신뢰구간과 McNemar 정확 검정으로 판단합니다. 원본 결과는 모두 커밋되어 있으며, 전체 실험은 A100으로 약 23시간 걸립니다. |
+
+### 그림
+
+모두 논문에 실린 그림이며, `paper/figures/*.pdf`에서 변환했습니다.
+
+**두 메모리의 비대칭과 오차 피드백의 효과 (Qwen3.5-4B).** (KV 비트, 상태 비트) 격자에서의 ΔNLL입니다. 왼쪽은 일반
+반올림, 오른쪽은 오차 피드백이며, 빈 칸은 실행하지 않은 설정입니다. KV는 4비트로 줄여도 거의 손실이 없지만, 상태는
+8비트, 오차 피드백을 쓰면 6비트가 필요합니다. 시드 3개 × 문서 20개.
+
+![Qwen3.5-4B의 ΔNLL 히트맵, 일반 반올림과 오차 피드백](docs/figures/heatmap_4b.png)
+
+**추론은 상태가 좌우합니다.** Qwen3.5-4B의 GSM8K 정답률이며, 막대마다 200문제입니다. 빨간 막대는 오차 피드백을 쓴
+설정이고, 오차 막대는 부트스트랩 95% 구간입니다. NLL로는 손실이 없던 8비트 상태가 정답률을 0.600에서 0.345로
+떨어뜨리고, 오차 피드백이 이를 0.600(8비트), 0.560(6비트)으로 되돌립니다. KV만 4비트로 줄이면 손실이 없습니다(0.595).
+
+![양자화 설정별 Qwen3.5-4B의 GSM8K 정답률](docs/figures/gsm8k_acc_4b.png)
+
+**첫 번째 층이 거의 전부입니다.** GDN 층 하나의 상태만 4비트(일반 반올림)로 저장했을 때의 ΔNLL입니다. Qwen3.5-4B,
+시드 1개 × 문서 8개. 첫 GDN 층이 층별 민감도 합의 80%를 차지하고, 이 순서는 층의 감쇠 반감기와 무관합니다.
+
+![Qwen3.5-4B의 층별 상태 민감도](docs/figures/layer_bars_4b.png)
 
 ## 남은 일
 
@@ -124,7 +150,7 @@ analysis/
   fig_overview.py, fig_memory.py, model_table.py   논문 그림 1, 그림 2, 모델 표
 notebooks/     01 Colab 시작점, 02 수식 검증, 03 결과 대시보드
 tests/         테스트 63개, CPU만 사용, 체크포인트 다운로드 없음
-docs/          experiment_log.md, decision_log.md, related_work.md, refs_verification.md
+docs/          experiment_log.md, decision_log.md, related_work.md, refs_verification.md, figures/(README 배너와 그림)
 paper/         figures/, tables/, refs_verified.bib
 results/       jsonl 결과, reports/, figures/, 라운드 로그(git으로 관리), 제외한 실행은 results/invalid/
 ```

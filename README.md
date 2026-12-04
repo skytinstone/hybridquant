@@ -31,6 +31,12 @@ Length: 12 pages of main text in the IEEEtran two-column format (TNNLS full pape
 
 ## What this is about
 
+![Overview: one Qwen3.5 block, its two inference memories and the two store-time quantizers](docs/figures/overview.png)
+
+*Figure 1 of the paper. One Qwen3.5 block (three Gated DeltaNet layers, one gated attention layer), its two inference
+memories and the two store-time quantization hooks. Error feedback (dashed) keeps a full-precision residual beside the
+quantized state.*
+
 Hybrid LLMs keep two kinds of memory during inference:
 
 | memory | produced by | shape | grows with context? |
@@ -76,6 +82,28 @@ per-stage reports in `results/reports/`.
 | **Drop-in** | Store-time hooks on the `transformers` cache. No model code changes and no custom kernels. |
 | **Broad evidence** | 4 model sizes (0.8B to 9B), 2 architectures (Gated DeltaNet, Mamba-2), 2 corpora (WikiText-2, C4) and 3 tasks (language modelling, NIAH, GSM8K). |
 | **Reproducible** | 3 seeds × 20 documents per cell, paired-bootstrap 95% CIs and exact McNemar tests. All raw results are committed. The full run takes about 23 A100 hours. |
+
+### Figures
+
+All figures are the ones in the paper, exported from `paper/figures/*.pdf`.
+
+**The asymmetry and what error feedback does (Qwen3.5-4B).** ΔNLL over the (KV bits, state bits) grid, round-to-nearest
+(left) and error feedback (right); blank cells were not run. A 4-bit KV cache is almost free in every row, while the state
+needs 8 bits, or 6 bits with error feedback. 3 seeds × 20 windows.
+
+![ΔNLL heatmap on Qwen3.5-4B, RTN and error feedback](docs/figures/heatmap_4b.png)
+
+**Reasoning is limited by the state.** GSM8K accuracy on Qwen3.5-4B, n = 200 problems per bar; red bars use error
+feedback; bootstrap 95% intervals. An 8-bit state, lossless on NLL, drops accuracy from 0.600 to 0.345. Error feedback
+brings it back to 0.600 (8-bit) and 0.560 (6-bit), and 4-bit KV alone is lossless (0.595).
+
+![GSM8K accuracy on Qwen3.5-4B under KV and state quantization](docs/figures/gsm8k_acc_4b.png)
+
+**One layer dominates.** ΔNLL when only one GDN layer's state is stored at 4 bits (RTN), Qwen3.5-4B, 1 seed × 8
+documents. The first GDN layer carries 80% of the summed single-layer sensitivity, and the ranking does not follow the
+layer's decay half-life.
+
+![Per-layer state sensitivity on Qwen3.5-4B](docs/figures/layer_bars_4b.png)
 
 ## Next
 
@@ -124,7 +152,7 @@ analysis/
   fig_overview.py, fig_memory.py, model_table.py   paper Figures 1 and 2 and the model table
 notebooks/     01 Colab entry point, 02 equations walkthrough, 03 results dashboard
 tests/         63 tests, CPU only, no checkpoint downloads
-docs/          experiment_log.md, decision_log.md, related_work.md, refs_verification.md
+docs/          experiment_log.md, decision_log.md, related_work.md, refs_verification.md, figures/ (README banner and figures)
 paper/         figures/, tables/, refs_verified.bib
 results/       jsonl results, reports/, figures/, round logs (tracked in git); results/invalid/ holds excluded runs
 ```
