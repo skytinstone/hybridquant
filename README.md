@@ -1,11 +1,56 @@
 # hybridquant
 
-Code, configurations and raw results for the paper **"Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"** (Minseok Shin, 2026), under review at *IEEE Transactions on Neural Networks and Learning Systems*.
+### Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs
 
+**Minseok Shin** · Horcrux Technologies, Seoul, Republic of Korea
+
+[![Status: Under review at IEEE TNNLS](https://img.shields.io/badge/IEEE%20TNNLS-under%20review-orange.svg)](#submission)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/skytinstone/hybridquant/blob/main/notebooks/01_setup_colab.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Click a language to expand or collapse it. / 언어를 눌러 펼치거나 접을 수 있습니다.
+Code, configurations and raw results for the paper. Every number in the paper can be traced to a file in `results/`.
+
+## Submission
+
+| Venue | Type | Manuscript ID | Submitted | Status |
+|---|---|---|---|---|
+| IEEE Transactions on Neural Networks and Learning Systems (TNNLS) | Journal, Regular Paper | TNNLS-2026-P-53014 | 29 November 2026 | Under review |
+
+## What the paper claims
+
+| # | Claim | Evidence |
+|---|---|---|
+| 1 | **The two memories are highly asymmetric.** | 4-bit KV costs at most 0.03 nats at 0.8B to 9B. A 4-bit recurrent state costs 0.3 to 1.8 nats, and the state needs 8 bits to come within 0.02 nats of bf16. |
+| 2 | **The delta rule is the likely cause.** | In Falcon-H1 (Mamba-2), a 4-bit state costs +0.004 nats, which is not significant. This supports the delta-rule explanation but does not isolate it. |
+| 3 | **The two errors are nearly additive.** | At 4-bit KV and 4-bit state together, the loss exceeds the sum of the two single losses by only +0.03 to +0.05 nats at small scale and by nothing at 9B. |
+| 4 | **Rounding is idempotent.** | Gaussian noise with the same RMS costs 9× more than rounding. Stochastic rounding is 5× worse than round-to-nearest. |
+| 5 | **One layer dominates.** | The first GDN layer carries 38% (0.8B) and 80% (4B) of the summed single-layer sensitivity. This ranking does not follow the layer's decay half-life. |
+| 6 | **The limiting memory depends on the task.** | Retrieval (NIAH) is limited by the KV cache. Reasoning (GSM8K) is limited by the state: an 8-bit state, lossless on NLL, lowers Qwen3.5-4B accuracy from 0.600 to 0.345. |
+| 7 | **Error feedback fixes the state.** | Error feedback restores the 8-bit state to 0.600 on GSM8K, the same as bf16, and keeps the state error from growing over 1,024 decode tokens. |
+
+## Why it matters
+
+| Advantage | Details |
+|---|---|
+| **First joint study** | To our knowledge, the first study that splits bits between the KV cache and the recurrent state under one shared memory budget. Prior work quantizes only one of the two. |
+| **About 3× smaller cache at no measurable accuracy cost** | On Qwen3.5-4B, 4-bit KV with a 6-bit state and error feedback uses 32% of the bf16 cache. Its GSM8K accuracy is not significantly different from bf16. |
+| **Drop-in** | Store-time hooks on the `transformers` cache. No model code changes and no custom kernels. |
+| **Broad evidence** | 4 model sizes (0.8B to 9B), 2 architectures (Gated DeltaNet, Mamba-2), 2 corpora (WikiText-2, C4) and 3 tasks (language modelling, NIAH, GSM8K). |
+| **Reproducible** | 3 seeds × 20 documents per cell, paired-bootstrap 95% CIs and exact McNemar tests. All raw results are committed. The full run takes about 23 A100 hours. |
+
+**Recommended settings on Qwen3.5-4B** (memory relative to bf16 at 512 tokens):
+
+| Setting | Memory | ΔNLL (nats) | GSM8K | NIAH |
+|---|---|---|---|---|
+| bf16 | 100% | 0 | 0.600 | 1.00 |
+| KV4 + S6, error feedback | 32% | +0.044 | 0.555 (n.s.) | 1.00 |
+| KV4 + S8, error feedback | 40% | −0.001 | not run | 1.00 |
+
+Full tables are in `paper/tables/`. Per-stage reports are in `results/reports/`.
+
+---
+
+Click a language to expand or collapse the full documentation. / 언어를 눌러 전체 문서를 펼치거나 접을 수 있습니다.
 
 <details open>
 <summary><b>English</b></summary>
@@ -24,28 +69,6 @@ Softmax attention keeps every past token's key and value and looks them up by si
 Prior work quantizes each memory in isolation. This repo asks a different question: **given a fixed total memory budget, how should the bits be split between the two, and how do their errors interact?**
 
 Everything here is **fake quantization** (quantize, then dequantize, in plain PyTorch). There are no custom kernels. We measure accuracy and memory, not latency.
-
-## Main results
-
-Qwen3.5 (Gated DeltaNet hybrid) at 0.8B, 2B, 4B and 9B, with Falcon-H1-1.5B (Mamba-2 hybrid) as a control. All numbers are measured, 3 seeds x 20 WikiText-2 windows unless stated.
-
-- **The asymmetry is large and stable.** 4-bit KV costs at most 0.03 nats at every size, while a 4-bit state costs 0.3 to 1.8 nats. The state needs 8 bits to come within 0.02 nats of bf16.
-- **The delta rule is the likely cause.** In Falcon-H1 a 4-bit Mamba-2 state costs nothing measurable (+0.004 nats, not significant). The comparison supports but does not isolate the delta rule, since the two model families differ in more than the update rule.
-- **The two errors are nearly additive.** The joint 4-bit/4-bit cell exceeds the sum of its parts by only +0.03 to +0.05 nats at small scale and not at all at 9B, so the two memories can be allocated almost independently.
-- **Rounding is idempotent.** Replacing state rounding with Gaussian noise of equal RMS costs nine times more. Stochastic rounding is five times worse than round-to-nearest for the same reason.
-- **One layer dominates.** The first GDN layer carries 38% (0.8B) and 80% (4B) of the summed single-layer sensitivity, unrelated to its decay half-life.
-- **The limiting memory depends on the task.** Retrieval (NIAH) is bounded by the KV cache. Reasoning (GSM8K, thinking mode) is bounded by the state: an 8-bit state, lossless on NLL, drops Qwen3.5-4B from 0.600 to 0.345.
-- **Error feedback fixes the state.** It restores the 8-bit state on GSM8K to 0.600, identical to bf16, and stops the state error from growing over 1,024 decode tokens.
-
-Recipe on Qwen3.5-4B (memory relative to bf16 at 512 tokens):
-
-| setting | memory | ΔNLL (nats) | GSM8K | NIAH |
-|---|---|---|---|---|
-| bf16 | 100% | 0 | 0.600 | 1.00 |
-| KV4 + S6, error feedback | 32% | +0.044 | 0.555 (n.s.) | 1.00 |
-| KV4 + S8, error feedback | 40% | −0.001 | not run | 1.00 |
-
-Full tables are in `paper/tables/` and the per-stage reports in `results/reports/`.
 
 ## What we measure
 
@@ -219,6 +242,46 @@ MIT, see [LICENSE](LICENSE).
 <details>
 <summary><b>한국어</b></summary>
 
+### 투고 현황
+
+| 투고처 | 유형 | 원고 번호 | 투고일 | 상태 |
+|---|---|---|---|---|
+| IEEE Transactions on Neural Networks and Learning Systems (TNNLS) | 저널, Regular Paper | TNNLS-2026-P-53014 | 2026년 11월 29일 | 심사 중 |
+
+### 논문의 주장
+
+| # | 주장 | 근거 |
+|---|---|---|
+| 1 | **두 메모리의 민감도가 크게 다릅니다.** | KV를 4비트로 줄여도 0.8B~9B 모두 손실이 0.03 nats 이하입니다. 반면 상태를 4비트로 줄이면 0.3~1.8 nats를 잃고, bf16과 0.02 nats 안으로 맞추려면 8비트가 필요합니다. |
+| 2 | **원인은 델타 규칙일 가능성이 큽니다.** | Falcon-H1(Mamba-2)은 상태를 4비트로 줄여도 +0.004 nats로, 유의한 차이가 없습니다. 이 결과는 델타 규칙 원인설을 뒷받침하지만, 원인을 단정하지는 못합니다. |
+| 3 | **두 오차는 거의 그대로 더해집니다.** | KV와 상태를 함께 4비트로 줄였을 때의 손실은 각 손실의 합보다 작은 모델에서 +0.03~0.05 nats 클 뿐이고, 9B에서는 차이가 없습니다. |
+| 4 | **반올림은 오차를 새로 만들지 않습니다(멱등성).** | 같은 RMS의 가우시안 노이즈를 넣으면 손실이 9배로 커집니다. 확률적 반올림도 일반 반올림보다 5배 나쁩니다. |
+| 5 | **첫 번째 층이 거의 전부입니다.** | 첫 GDN 층이 층별 민감도 합의 38%(0.8B), 80%(4B)를 차지합니다. 이 순서는 층의 감쇠 반감기와 무관합니다. |
+| 6 | **발목을 잡는 메모리는 과제마다 다릅니다.** | 정보 찾기(NIAH)는 KV 캐시가 좌우합니다. 추론(GSM8K)은 상태가 좌우해서, NLL로는 손실이 없던 8비트 상태가 Qwen3.5-4B의 정답률을 0.600에서 0.345로 떨어뜨립니다. |
+| 7 | **오차 피드백이 상태 문제를 해결합니다.** | 8비트 상태의 GSM8K 정답률을 bf16과 같은 0.600으로 되돌리고, 1,024토큰을 디코딩하는 동안 상태 오차가 커지지 않게 막습니다. |
+
+### 이 연구의 장점
+
+| 장점 | 내용 |
+|---|---|
+| **최초의 공동 연구** | 저자가 아는 한, 하나의 메모리 예산 안에서 KV 캐시와 순환 상태에 비트를 함께 배분한 첫 연구입니다. 기존 연구는 둘 중 하나만 양자화했습니다. |
+| **캐시 약 1/3, 정확도 손실은 측정되지 않음** | Qwen3.5-4B에서 KV 4비트 + 상태 6비트 + 오차 피드백 설정은 bf16 캐시의 32%만 씁니다. GSM8K 정답률은 bf16과 유의한 차이가 없습니다. |
+| **바로 적용 가능** | `transformers` 캐시에 저장 시점 훅만 겁니다. 모델 코드 수정과 전용 커널이 모두 필요 없습니다. |
+| **폭넓은 검증** | 모델 크기 4종(0.8B~9B), 아키텍처 2종(Gated DeltaNet, Mamba-2), 말뭉치 2종(WikiText-2, C4), 과제 3종(언어 모델링, NIAH, GSM8K)으로 검증했습니다. |
+| **재현 가능** | 셀마다 시드 3개 × 문서 20개를 쓰고, 짝지은 부트스트랩 95% 신뢰구간과 McNemar 정확 검정으로 판단합니다. 원본 결과는 모두 커밋되어 있으며, 전체 실험은 A100으로 약 23시간 걸립니다. |
+
+**Qwen3.5-4B 권장 설정** (메모리는 512토큰 기준 bf16 대비 비율):
+
+| 설정 | 메모리 | ΔNLL (nats) | GSM8K | NIAH |
+|---|---|---|---|---|
+| bf16 | 100% | 0 | 0.600 | 1.00 |
+| KV 4비트 + 상태 6비트, 오차 피드백 | 32% | +0.044 | 0.555 (유의차 없음) | 1.00 |
+| KV 4비트 + 상태 8비트, 오차 피드백 | 40% | −0.001 | 측정 안 함 | 1.00 |
+
+전체 표는 `paper/tables/`에, 단계별 보고서는 `results/reports/`에 있습니다.
+
+---
+
 논문 **"Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"**(Minseok Shin, 2026)의 코드, 실험 설정, 원본 결과를 담은 저장소입니다. 논문은 *IEEE Transactions on Neural Networks and Learning Systems*에서 심사 중입니다.
 
 ## 이 연구는 무엇인가
@@ -235,28 +298,6 @@ MIT, see [LICENSE](LICENSE).
 기존 연구는 두 메모리를 하나씩 따로 양자화했습니다. 이 연구는 질문을 바꿉니다. **전체 메모리 예산이 정해져 있을 때 비트를 두 메모리에 어떻게 나눠야 하는가, 그리고 두 오차는 서로 어떻게 얽히는가?**
 
 모든 양자화는 PyTorch 안에서 양자화한 뒤 바로 되돌리는 **모의 양자화(fake quantization)**입니다. 전용 커널은 쓰지 않으며, 속도가 아니라 정확도와 메모리만 측정합니다.
-
-## 주요 결과
-
-Gated DeltaNet 하이브리드인 Qwen3.5 0.8B, 2B, 4B, 9B를 실험했고, Mamba-2 하이브리드인 Falcon-H1-1.5B를 대조군으로 썼습니다. 따로 적지 않은 수치는 모두 WikiText-2 문서 20개를 시드 3개로 측정한 값입니다.
-
-- **두 메모리의 민감도 차이가 크고 일관됩니다.** KV 캐시는 어느 크기에서든 4비트로 줄여도 손실이 0.03 nats 이하입니다. 반면 상태를 4비트로 줄이면 0.3~1.8 nats를 잃고, bf16과 0.02 nats 안으로 맞추려면 8비트가 필요합니다.
-- **원인은 델타 규칙일 가능성이 큽니다.** Falcon-H1에서는 Mamba-2 상태를 4비트로 줄여도 손실이 측정되지 않았습니다(+0.004 nats, 유의하지 않음). 다만 두 모델은 갱신 규칙 말고도 다른 점이 많아서, 이 비교는 델타 규칙 원인설을 뒷받침할 뿐 단정하지는 못합니다.
-- **두 오차는 거의 그대로 더해집니다.** KV와 상태를 함께 4비트로 줄였을 때 손실은 각각의 손실을 더한 값보다 작은 모델에서 0.03~0.05 nats 더 클 뿐이고, 9B에서는 차이가 없습니다. 따라서 두 메모리의 비트는 거의 독립적으로 정해도 됩니다.
-- **반올림은 오차를 매번 새로 만들지 않습니다.** 이미 반올림된 상태는 조금 바뀐 뒤 다시 반올림해도 같은 값으로 돌아오는 경우가 많아서, 토큰마다 새 오차가 생기지 않습니다. 그래서 반올림 대신 같은 크기의 가우시안 노이즈를 넣으면 손실이 9배로 커지고, 매번 무작위 오차를 넣는 확률적 반올림도 일반 반올림보다 5배 나쁩니다.
-- **첫 번째 층이 거의 전부입니다.** 층 하나씩만 4비트로 줄여 보면, 첫 번째 GDN 층이 전체 민감도 합의 38%(0.8B), 80%(4B)를 차지합니다. 이 순서는 층의 감쇠 반감기와 관계가 없습니다.
-- **어느 메모리가 발목을 잡는지는 과제마다 다릅니다.** 긴 문맥에서 정보를 찾는 NIAH는 KV 캐시에 좌우됩니다. 수학 추론(GSM8K, thinking 모드)은 상태에 좌우되어, NLL로는 손실이 없던 8비트 상태가 Qwen3.5-4B의 정답률을 0.600에서 0.345로 떨어뜨립니다.
-- **오차 피드백(error feedback)이 상태 문제를 해결합니다.** 8비트 상태의 GSM8K 정답률을 bf16과 같은 0.600으로 되돌리고, 1,024토큰을 디코딩하는 동안 상태 오차가 커지지 않게 막습니다.
-
-Qwen3.5-4B 권장 설정입니다. 메모리는 512토큰 기준 bf16 대비 비율입니다.
-
-| 설정 | 메모리 | ΔNLL (nats) | GSM8K | NIAH |
-|---|---|---|---|---|
-| bf16 | 100% | 0 | 0.600 | 1.00 |
-| KV 4비트 + 상태 6비트, 오차 피드백 | 32% | +0.044 | 0.555 (유의차 없음) | 1.00 |
-| KV 4비트 + 상태 8비트, 오차 피드백 | 40% | −0.001 | 측정 안 함 | 1.00 |
-
-전체 표는 `paper/tables/`에, 단계별 보고서는 `results/reports/`에 있습니다.
 
 ## 측정 방법
 
