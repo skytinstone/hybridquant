@@ -18,6 +18,7 @@ keywords:
   - Falcon-H1
 preferred-citation:
   type: misc
+  notes: "Manuscript under review at IEEE Transactions on Neural Networks and Learning Systems."
   title: "Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"
   authors:
     - family-names: "Shin"

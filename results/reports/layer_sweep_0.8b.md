@@ -45,4 +45,3 @@ generated 2026-10-14T22:56:21+00:00 from layer_sweep_Qwen3.5-0.8B.jsonl
 - 날짜 (dates): 2026-10-14
 - 시드 수 (seeds): 1, 문서 수/시드 (docs): [8], 행 (rows): 19
 - 입력 파일 (sources): layer_sweep_Qwen3.5-0.8B.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log

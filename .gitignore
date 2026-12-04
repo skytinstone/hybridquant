@@ -42,3 +42,9 @@ paper/tnnls/out/
 # Journal submission copies are kept outside the repo
 paper/tnnls/
 paper/tnnls_anon/
+
+# runner bookkeeping (not results)
+results/*.pid
+results/*_nohup.log
+results/push_failures.log
+results/finish.log

@@ -488,4 +488,3 @@ generated 2026-10-15T07:16:35+00:00 from grid_0.8b.jsonl, grid_4b_core.jsonl, la
 - 날짜 (dates): 2026-10-14, 2026-10-15
 - 시드 수 (seeds): 3, 문서 수/시드 (docs): [8, 10, 20], 행 (rows): 5297
 - 입력 파일 (sources): grid_0.8b.jsonl, grid_4b_core.jsonl, layer_sweep_Qwen3.5-0.8B.jsonl, layer_sweep_Qwen3.5-4B.jsonl, r2_ablation_0.8b.jsonl, r2_c4_0.8b.jsonl, r2_falcon_1.5b.jsonl, r2_gsm8k_4b.jsonl, r2_niah_0.8b.jsonl, r2_niah_4b.jsonl, r2_scale_2b.jsonl, r2_scale_9b.jsonl, r3_gsm8k_s8ef_4b.jsonl, r3_longdecode_4b.jsonl, r3_niah_recipe_4b.jsonl, r3_recipe_4b.jsonl, superadd_0.8b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log
