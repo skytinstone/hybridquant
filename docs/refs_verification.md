@@ -47,3 +47,24 @@ Corrections for the manuscript text:
 | yao2026stepquant | 2609.38169 | 2026 | Bingchen Yao (9) | STEPQuant: When and Where Errors Matter in Delta-Rule Recurrent State Quantization |
 | li2025kvtuner | 2502.04420 | 2025 | Xing Li (9) | KVTuner: Sensitivity-Aware Layer-Wise Mixed-Precision KV Cache Quantization for Efficient and Nearly Lossless LLM Inference |
 | zuo2026ratequant | 2605.06675 | 2026 | Fei Zuo (5) | RateQuant: Optimal Mixed-Precision KV Cache Quantization via Rate-Distortion Theory |
+
+## Update (2026-11-29): arXiv v1 additions
+
+Six concurrent works added for arXiv v1 were checked against the arXiv API: every identifier resolves and the
+title and full author list match the bib entry. All were posted between 2026-09-03 and 2026-11-01, which supports
+"all from the second half of 2026" in the introduction.
+
+| key | arXiv | posted | first author (n) | title |
+| chen2026lowbit | 2609.30950 | 2026-09-25 | Hongren Chen (2) | Low-Bit Recurrent States in Hybrid Language Models |
+| li2026preserving | 2610.15709 | 2026-10-11 | Haotian Li (4) | Preserving Updates in Low-Bit Recurrent State Quantization |
+| jiang2026scale | 2610.15139 | 2026-10-10 | Yuhang Jiang (1) | When Dynamic Scaling Fails: A Scale-State Feedback Governs Recurrent-State Quantization in Linear-Attention and SSM LLMs |
+| huang2026gga | 2610.39931 | 2026-10-29 | Qinghang Huang (3) | Low-Bit GDN Recurrent-State Quantization: Global Gradient-aware Allocation and Pure-Write Sliding Windows |
+| nazari2026lores | 2611.01864 | 2026-11-01 | Philipp Nazari (4) | Quantizing Recurrent Language Models Is Easier Than You Think |
+| afendulev2026recalls | 2609.04434 | 2026-09-03 | Kirill Afendulev (4) | What Attention Recalls and Recurrence Controls in Hybrid Language Models |
+
+Non-arXiv entries:
+- vllm2026fp8kv: verified. Issue #55196 in vllm-project/vllm exists with the cited title (opened 2026-09-03), and
+  a comment reports, on Qwen3.5-4B, INT8 state storage lowering GSM8K from 81% to 41% and error feedback restoring
+  it to 81%, as quoted in Related Work. The VERIFY note is removed.
+- qwen2026qwen35: still open. https://qwen.ai/blog?id=qwen3.5 responds (HTTP 200), but the page is rendered by
+  script, so the title and month could not be read without a browser. The VERIFY note stays.

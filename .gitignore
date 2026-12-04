@@ -13,3 +13,32 @@ results/*.png
 paper/figures/debug/
 .pytest_cache/
 paper/build/
+
+# LaTeX build outputs and the generated arXiv bundle
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/main.pdf
+paper/arxiv_v1/
+paper/arxiv_v1.zip
+
+# TNNLS submission: build outputs and the generated upload files
+paper/tnnls/*.aux
+paper/tnnls/*.bbl
+paper/tnnls/*.blg
+paper/tnnls/*.fdb_latexmk
+paper/tnnls/*.fls
+paper/tnnls/*.log
+paper/tnnls/*.out
+paper/tnnls/*.pdf
+paper/tnnls/IEEEtran.cls
+paper/tnnls/out/
+
+# Journal submission copies are kept outside the repo
+paper/tnnls/
+paper/tnnls_anon/
