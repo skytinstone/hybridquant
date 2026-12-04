@@ -57,4 +57,3 @@ generated 2026-10-15T07:42:00+00:00 from grid_4b_core.jsonl, r3_recipe_4b.jsonl
 - 날짜 (dates): 2026-10-14
 - 시드 수 (seeds): 3, 문서 수/시드 (docs): [20], 행 (rows): 54
 - 입력 파일 (sources): grid_4b_core.jsonl, r3_recipe_4b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log

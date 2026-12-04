@@ -51,4 +51,3 @@ generated 2026-10-15T05:43:34+00:00 from r3_longdecode_0.8b.jsonl
 - 날짜 (dates): 2026-10-15
 - 시드 수 (seeds): 3, 문서 수/시드 (docs): [10], 행 (rows): 36
 - 입력 파일 (sources): r3_longdecode_0.8b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log

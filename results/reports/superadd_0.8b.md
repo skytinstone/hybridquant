@@ -43,4 +43,3 @@ generated 2026-10-14T22:56:20+00:00 from superadd_0.8b.jsonl
 - 날짜 (dates): 2026-10-14
 - 시드 수 (seeds): 3, 문서 수/시드 (docs): [20], 행 (rows): 18
 - 입력 파일 (sources): superadd_0.8b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log

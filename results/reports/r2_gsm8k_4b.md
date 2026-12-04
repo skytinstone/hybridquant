@@ -54,4 +54,3 @@ generated 2026-10-14T22:56:38+00:00 from r2_gsm8k_4b.jsonl
 - 날짜 (dates): 2026-10-14
 - 시드 수 (seeds): 1, 문서 수/시드 (docs): [], 행 (rows): 2000
 - 입력 파일 (sources): r2_gsm8k_4b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log

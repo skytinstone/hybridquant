@@ -53,4 +53,3 @@ generated 2026-10-15T05:40:36+00:00 from r2_falcon_1.5b.jsonl
 - 날짜 (dates): 2026-10-15
 - 시드 수 (seeds): 3, 문서 수/시드 (docs): [20], 행 (rows): 42
 - 입력 파일 (sources): r2_falcon_1.5b.jsonl
-- 실패/건너뜀 기록 (failures): see results/push_failures.log
