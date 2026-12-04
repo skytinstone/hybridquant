@@ -17,12 +17,18 @@ keywords:
   - Qwen3.5
   - Falcon-H1
 preferred-citation:
-  type: misc
-  notes: "Manuscript under review at IEEE Transactions on Neural Networks and Learning Systems."
+  type: article
+  notes: "arXiv preprint; manuscript under review at IEEE Transactions on Neural Networks and Learning Systems."
   title: "Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"
   authors:
     - family-names: "Shin"
       given-names: "Minseok"
       alias: "skytinstone"
   year: 2026
-  url: "https://github.com/skytinstone/hybridquant"
+  doi: "10.48550/arXiv.2611.38968"
+  url: "https://arxiv.org/abs/2611.38968"
+  repository-code: "https://github.com/skytinstone/hybridquant"
+  identifiers:
+    - type: other
+      value: "arXiv:2611.38968"
+      description: "arXiv preprint (v1, 2026-11-28)"
