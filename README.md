@@ -4,16 +4,18 @@
 
 **Minseok Shin** · Horcrux Technologies, Seoul, Republic of Korea
 
+[![arXiv](https://img.shields.io/badge/arXiv-2611.38968-b31b1b.svg)](https://arxiv.org/abs/2611.38968)
 [![Status: Under review at IEEE TNNLS](https://img.shields.io/badge/IEEE%20TNNLS-under%20review-orange.svg)](#submission)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/skytinstone/hybridquant/blob/main/notebooks/01_setup_colab.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Code, configurations and raw results for the paper. Every number in the paper can be traced to a file in `results/`.
+Code, configurations and raw results for the paper ([arXiv:2611.38968](https://arxiv.org/abs/2611.38968)). Every number in the paper can be traced to a file in `results/`.
 
 ## Submission
 
-| Venue | Type | Manuscript ID | Submitted | Status |
+| Venue | Type | ID | Submitted | Status |
 |---|---|---|---|---|
+| arXiv | Preprint (cs.LG, cross-listed cs.CL) | [arXiv:2611.38968](https://arxiv.org/abs/2611.38968) | 28 November 2026 | Public (v1) |
 | IEEE Transactions on Neural Networks and Learning Systems (TNNLS) | Journal, Regular Paper | TNNLS-2026-P-53014 | 29 November 2026 | Under review |
 
 ## What the paper claims
@@ -211,7 +213,7 @@ On Apple Silicon `load_model` picks MPS automatically and Qwen3.5-0.8B runs as i
 
 ## Status
 
-The manuscript is under review at *IEEE Transactions on Neural Networks and Learning Systems* (submitted November 2026). All three experiment rounds are finished and every number in the paper is in `results/`. See [docs/experiment_log.md](docs/experiment_log.md) for results and [docs/decision_log.md](docs/decision_log.md) for design decisions (both in Korean).
+The preprint is on arXiv as [arXiv:2611.38968](https://arxiv.org/abs/2611.38968) (v1, 28 November 2026), and the manuscript is under review at *IEEE Transactions on Neural Networks and Learning Systems* (submitted 29 November 2026). All three experiment rounds are finished and every number in the paper is in `results/`. See [docs/experiment_log.md](docs/experiment_log.md) for results and [docs/decision_log.md](docs/decision_log.md) for design decisions (both in Korean).
 
 ## Data
 
@@ -223,11 +225,15 @@ The manuscript is under review at *IEEE Transactions on Neural Networks and Lear
 
 ```bibtex
 @misc{shin2026hybridquant,
-  title  = {Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs},
-  author = {Shin, Minseok},
-  year   = {2026},
-  note   = {Manuscript under review at IEEE Transactions on Neural Networks and Learning Systems},
-  url    = {https://github.com/skytinstone/hybridquant}
+  title         = {Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs},
+  author        = {Shin, Minseok},
+  year          = {2026},
+  eprint        = {2611.38968},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2611.38968},
+  url           = {https://arxiv.org/abs/2611.38968},
+  note          = {Under review at IEEE Transactions on Neural Networks and Learning Systems}
 }
 ```
 
@@ -244,8 +250,9 @@ MIT, see [LICENSE](LICENSE).
 
 ### 투고 현황
 
-| 투고처 | 유형 | 원고 번호 | 투고일 | 상태 |
+| 투고처 | 유형 | 번호 | 투고·게시일 | 상태 |
 |---|---|---|---|---|
+| arXiv | 프리프린트 (cs.LG, 교차 분류 cs.CL) | [arXiv:2611.38968](https://arxiv.org/abs/2611.38968) | 2026년 11월 28일 | 공개 (v1) |
 | IEEE Transactions on Neural Networks and Learning Systems (TNNLS) | 저널, Regular Paper | TNNLS-2026-P-53014 | 2026년 11월 29일 | 심사 중 |
 
 ### 논문의 주장
@@ -282,7 +289,7 @@ MIT, see [LICENSE](LICENSE).
 
 ---
 
-논문 **"Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"**(Minseok Shin, 2026)의 코드, 실험 설정, 원본 결과를 담은 저장소입니다. 논문은 *IEEE Transactions on Neural Networks and Learning Systems*에서 심사 중입니다.
+논문 **"Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs"**(Minseok Shin, 2026)의 코드, 실험 설정, 원본 결과를 담은 저장소입니다. 프리프린트는 [arXiv:2611.38968](https://arxiv.org/abs/2611.38968)에 있고, 논문은 *IEEE Transactions on Neural Networks and Learning Systems*에서 심사 중입니다.
 
 ## 이 연구는 무엇인가
 
@@ -440,7 +447,7 @@ Apple Silicon에서는 `load_model`이 MPS를 자동으로 고르고, Qwen3.5-0.
 
 ## 진행 상황
 
-논문은 *IEEE Transactions on Neural Networks and Learning Systems*에 투고되어 심사 중입니다(2026년 11월 투고). 세 라운드의 실험이 모두 끝났고, 논문의 모든 수치는 `results/`에 있습니다. 결과 기록은 [docs/experiment_log.md](docs/experiment_log.md), 설계 결정은 [docs/decision_log.md](docs/decision_log.md)에 있습니다.
+프리프린트는 arXiv에 [arXiv:2611.38968](https://arxiv.org/abs/2611.38968)(v1, 2026년 11월 28일)로 공개되어 있고, 논문은 *IEEE Transactions on Neural Networks and Learning Systems*에 투고되어 심사 중입니다(2026년 11월 29일 투고). 세 라운드의 실험이 모두 끝났고, 논문의 모든 수치는 `results/`에 있습니다. 결과 기록은 [docs/experiment_log.md](docs/experiment_log.md), 설계 결정은 [docs/decision_log.md](docs/decision_log.md)에 있습니다.
 
 ## 데이터
 
@@ -452,11 +459,15 @@ Apple Silicon에서는 `load_model`이 MPS를 자동으로 고르고, Qwen3.5-0.
 
 ```bibtex
 @misc{shin2026hybridquant,
-  title  = {Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs},
-  author = {Shin, Minseok},
-  year   = {2026},
-  note   = {Manuscript under review at IEEE Transactions on Neural Networks and Learning Systems},
-  url    = {https://github.com/skytinstone/hybridquant}
+  title         = {Joint KV-Cache and Recurrent-State Quantization in Hybrid Linear-Attention LLMs},
+  author        = {Shin, Minseok},
+  year          = {2026},
+  eprint        = {2611.38968},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2611.38968},
+  url           = {https://arxiv.org/abs/2611.38968},
+  note          = {Under review at IEEE Transactions on Neural Networks and Learning Systems}
 }
 ```
 
